@@ -88,9 +88,7 @@ def _flatten_cef_values(value: object, prefix: str) -> dict[str, str]:
         for key, nested_value in value.items():
             safe_key = re.sub(r"[^A-Za-z0-9_]", "_", str(key))
             if safe_key:
-                flattened.update(
-                    _flatten_cef_values(nested_value, f"{prefix}_{safe_key}")
-                )
+                flattened.update(_flatten_cef_values(nested_value, f"{prefix}_{safe_key}"))
         return flattened
     if value is None:
         return {}
@@ -108,9 +106,7 @@ class Asset(BaseAsset):
     delegated_account_email: str = AssetField(
         required=True, description="Email of the account to impersonate"
     )
-    customer_id: str = AssetField(
-        required=False, description="Customer ID in format C01234567."
-    )
+    customer_id: str = AssetField(required=False, description="Customer ID in format C01234567.")
 
 
 app = App(
@@ -127,9 +123,7 @@ app = App(
 )
 
 
-def _load_credentials(
-    soar: SOARClient, asset: Asset
-) -> service_account.Credentials | None:
+def _load_credentials(soar: SOARClient, asset: Asset) -> service_account.Credentials | None:
     try:
         service_account_json = json.loads(asset.key_json)
     except json.decoder.JSONDecodeError as e:
@@ -141,9 +135,7 @@ def _load_credentials(
         )
         delegated = credentials.with_subject(asset.delegated_account_email)
     except Exception as e:
-        raise ActionFailure(
-            f"Error creating credentials from Service Account JSON: {e!s}"
-        ) from e
+        raise ActionFailure(f"Error creating credentials from Service Account JSON: {e!s}") from e
     return delegated
 
 
@@ -270,17 +262,13 @@ def _paginate(
                 response = service.alerts().list(**request_parameters).execute()
                 pending_alerts = response.get("alerts", [])
                 page_token = response.get("nextPageToken")
-                logger.info(
-                    f"Polled {len(pending_alerts)} alerts from Google Alert Center"
-                )
+                logger.info(f"Polled {len(pending_alerts)} alerts from Google Alert Center")
 
                 if not pending_alerts and not page_token:
                     logger.info("No more pages to fetch, stopping pagination")
                     break
 
-            remaining_capacity = (
-                limit - len(alert_list) if limit else len(pending_alerts)
-            )
+            remaining_capacity = limit - len(alert_list) if limit else len(pending_alerts)
             page_alerts = pending_alerts[:remaining_capacity]
             pending_alerts = pending_alerts[remaining_capacity:]
             alert_list.extend(page_alerts)
@@ -320,15 +308,11 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
     try:
         service.alerts().list(pageSize=1).execute()
     except Exception as e:
-        raise ActionFailure(
-            f"Error testing connectivity to Google Alert Center: {e!s}"
-        ) from e
+        raise ActionFailure(f"Error testing connectivity to Google Alert Center: {e!s}") from e
 
 
 @app.action(read_only=True)
-def list_alerts(
-    params: ListAlertsParams, asset: Asset, soar: SOARClient
-) -> ListAlertsOutput:
+def list_alerts(params: ListAlertsParams, asset: Asset, soar: SOARClient) -> ListAlertsOutput:
     """List alerts from Google Alert Center."""
     credentials = _load_credentials(soar, asset)
     service = build("alertcenter", "v1beta1", credentials=credentials)
@@ -355,9 +339,7 @@ def list_alerts(
         )
         return ListAlertsOutput(data=alerts)
     except Exception as e:
-        raise ActionFailure(
-            f"Error listing alerts from Google Alert Center: {e!s}"
-        ) from e
+        raise ActionFailure(f"Error listing alerts from Google Alert Center: {e!s}") from e
 
 
 @app.action(read_only=True)
@@ -430,10 +412,7 @@ def make_request(
         raise ActionFailure(f"Unsupported HTTP method: {params.http_method}")
 
     headers = _parse_request_object(params.headers, "headers") or {}
-    if not all(
-        isinstance(key, str) and isinstance(value, str)
-        for key, value in headers.items()
-    ):
+    if not all(isinstance(key, str) and isinstance(value, str) for key, value in headers.items()):
         raise ActionFailure("headers must contain string names and values")
     restricted_headers = {"authorization", "host", "proxy-authorization"}
     if restricted_headers.intersection(key.lower() for key in headers):
@@ -465,9 +444,7 @@ def make_request(
         with AuthorizedSession(credentials) as session:
             response = session.request(method, url, **request_kwargs)
     except Exception as e:
-        raise ActionFailure(
-            f"Error making request to Google Alert Center: {e!s}"
-        ) from e
+        raise ActionFailure(f"Error making request to Google Alert Center: {e!s}") from e
 
     return MakeRequestOutput(
         status_code=response.status_code,
@@ -476,9 +453,7 @@ def make_request(
 
 
 @app.on_poll()
-def on_poll(
-    params: OnPollParams, asset: Asset, soar: SOARClient
-) -> Iterator[Container | Artifact]:
+def on_poll(params: OnPollParams, asset: Asset, soar: SOARClient) -> Iterator[Container | Artifact]:
     credentials = _load_credentials(soar, asset)
     service = build("alertcenter", "v1beta1", credentials=credentials)
     alerts, next_poll_state = _paginate(soar, asset, params, service)
