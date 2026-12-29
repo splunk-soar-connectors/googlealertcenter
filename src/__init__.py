@@ -13,5 +13,4 @@
 # limitations under the License.
 from . import app, consts, outputs, params
 
-
 __ALL__ = [app, params, consts, outputs]

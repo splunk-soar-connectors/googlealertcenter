@@ -30,14 +30,13 @@ from soar_sdk.models.artifact import Artifact
 from soar_sdk.models.container import Container
 from soar_sdk.params import OnPollParams
 
-from .consts import GOOGLE_API_SCOPES, GOOGLE_API_BASE_URL
+from .consts import GOOGLE_API_BASE_URL, GOOGLE_API_SCOPES
 from .outputs import AlertDetails, ListAlertsOutput
 from .params import (
     GetAlertParams,
     GoogleAlertCenterMakeRequestParams,
     ListAlertsParams,
 )
-
 
 logger = getLogger()
 
